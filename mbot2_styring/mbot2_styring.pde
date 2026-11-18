@@ -33,8 +33,8 @@ void draw() {
   fill(0);
   textSize(20);
 
-  text("F = Fremad", 40, 80);
-  text("S = Stop", 40, 120);
+  //  text("F = Fremad", 40, 80);
+  //  text("S = Stop", 40, 120);
 
   // Send hjerteslag hvert 200. ms
   if (millis() - sidsteHjerteslag >= 200) {
@@ -44,11 +44,24 @@ void draw() {
 }
 
 void keyPressed() {
-  if (key == 'f' || key == 'F') {
+  if (key == 'w' || key == 'W') {
     sendKommando("FREM");
   }
 
+  if (key == 'a' || key == 'A') {
+    sendKommando("VENSTRE");
+  }
+  if (key == 'd' || key == 'D') {
+    sendKommando("HØJRE");
+  }
+
   if (key == 's' || key == 'S') {
+    sendKommando("BAGUD");
+  }
+}
+
+void keyReleased() {
+  if (!keyPressed) {
     sendKommando("STOP");
   }
 }
@@ -62,7 +75,7 @@ void sendKommando(String kommando) {
       data.length,
       InetAddress.getByName(cyberPiIP),
       5005
-    );
+      );
 
     udp.send(pakke);
     println("Sendt: " + kommando);
