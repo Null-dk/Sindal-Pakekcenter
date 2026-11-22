@@ -11,7 +11,7 @@ Capture cam;
 int KAMERA_NR = 0;
 int MAALE_STR = 40;
 
-// Farvegrænser
+// Farvegraenser
 float ROED_UNDER = 15;
 float ROED_OVER = 240;
 
@@ -28,10 +28,13 @@ float MIN_LYSSTYRKE = 50;
 // UDP-INDSTILLINGER
 // =====================================
 
+// Processing lytter paa port 5006
 DatagramSocket udp;
+int PROCESSING_PORT = 5006;
 
+// CyberPi modtager paa port 5005
 String CYBERPI_IP = "192.168.4.1";
-int UDP_PORT = 5005;
+int CYBERPI_PORT = 5005;
 
 int sendt = 0;
 int modtaget = 0;
@@ -44,11 +47,10 @@ ArrayList<String> log = new ArrayList<String>();
 
 String aktuelFarve = "UKENDT";
 
-// Farven, som vi venter på svar på
 String afventetSvar = "";
 
-// Må kun sende efter KLAR
 boolean klarTilAtSende = false;
+
 
 // =====================================
 // SETUP
@@ -58,42 +60,65 @@ void setup() {
 
   size(640, 480);
 
+  textSize(16);
+
   // Start kamera
   String[] kameraer = Capture.list();
 
   if (kameraer.length == 0) {
+
     println("Ingen kameraer fundet.");
     exit();
     return;
+
   }
 
-  println("Tilgængelige kameraer:");
+  println("Tilgaengelige kameraer:");
 
   for (int i = 0; i < kameraer.length; i++) {
     println(i + ": " + kameraer[i]);
   }
 
-  cam = new Capture(this, width, height, kameraer[KAMERA_NR]);
+  if (KAMERA_NR >= kameraer.length) {
+    println("Forkert kameraindeks.");
+    exit();
+    return;
+  }
+
+  cam = new Capture(
+    this,
+    width,
+    height,
+    kameraer[KAMERA_NR]
+  );
+
   cam.start();
 
-  // Start UDP
+
+  // Start UDP paa fast port 5006
   try {
 
-    udp = new DatagramSocket();
+    udp = new DatagramSocket(PROCESSING_PORT);
+
     udp.setSoTimeout(1);
 
     println("UDP-forbindelse klar.");
-    println("Venter på KLAR fra CyberPi...");
+    println("Lytter paa port 5006.");
+    println("Venter paa KLAR fra CyberPi...");
+
+    tilfoejLog("UDP startet paa port 5006");
 
   }
+
   catch (Exception e) {
 
     println("Kunne ikke starte UDP.");
     e.printStackTrace();
+
   }
 
-  textSize(16);
 }
+
 
 // =====================================
 // DRAW
@@ -108,12 +133,16 @@ void draw() {
 
   image(cam, 0, 0);
 
-  // Beregn måleområde
+  // Beregn maaleomraade
   int x0 = width/2 - MAALE_STR/2;
   int y0 = height/2 - MAALE_STR/2;
 
   // Beregn gennemsnitsfarve
-  color gennemsnit = gennemsnitsFarve(x0, y0, MAALE_STR);
+  color gennemsnit = gennemsnitsFarve(
+    x0,
+    y0,
+    MAALE_STR
+  );
 
   // Beregn HSB
   colorMode(HSB, 255);
@@ -127,6 +156,7 @@ void draw() {
 
   colorMode(RGB, 255);
 
+
   // =====================================
   // SEND FARVE HVIS KLAR
   // =====================================
@@ -136,17 +166,20 @@ void draw() {
     if (aktuelFarve.equals("ROED")) {
       send("R");
     }
+
     else if (aktuelFarve.equals("GROEN")) {
       send("G");
     }
+
     else if (aktuelFarve.equals("BLAA")) {
       send("B");
     }
 
   }
 
+
   // =====================================
-  // TEGN MÅLEOMRÅDE
+  // TEGN MALEOMRAADE
   // =====================================
 
   noFill();
@@ -154,6 +187,7 @@ void draw() {
   strokeWeight(3);
 
   rect(x0, y0, MAALE_STR, MAALE_STR);
+
 
   // =====================================
   // VIS INFORMATION
@@ -169,40 +203,75 @@ void draw() {
 
   fill(255);
 
-  text("R " + int(red(gennemsnit)) +
-       " G " + int(green(gennemsnit)) +
-       " B " + int(blue(gennemsnit)), 75, 25);
+  text(
+    "R " + int(red(gennemsnit)) +
+    " G " + int(green(gennemsnit)) +
+    " B " + int(blue(gennemsnit)),
+    75,
+    25
+  );
 
-  text("Nuance: " + int(h) +
-       " Mætning: " + int(s) +
-       " Lysstyrke: " + int(b), 75, 50);
+  text(
+    "Nuance: " + int(h) +
+    " Maetning: " + int(s) +
+    " Lysstyrke: " + int(b),
+    75,
+    50
+  );
 
   text("Farve: " + aktuelFarve, 400, 30);
 
-  text("UDP sendt: " + sendt +
-       "  Modtaget: " + modtaget, 400, 55);
+  text(
+    "UDP sendt: " + sendt +
+    " Modtaget: " + modtaget,
+    400,
+    55
+  );
 
+
+  // Status
   if (klarTilAtSende) {
 
     fill(0, 255, 0);
-    text("STATUS: KLAR TIL AFSENDELSE", 10, 115);
+
+    text(
+      "STATUS: KLAR TIL AF SENDER",
+      10,
+      115
+    );
 
   }
+
   else {
 
     fill(255, 180, 0);
 
     if (!afventetSvar.equals("")) {
-      text("STATUS: VENTER PÅ OK:" + afventetSvar, 10, 115);
+
+      text(
+        "STATUS: VENTER PAA OK:" + afventetSvar,
+        10,
+        115
+      );
+
     }
+
     else {
-      text("STATUS: VENTER PÅ KLAR", 10, 115);
+
+      text(
+        "STATUS: VENTER PAA KLAR",
+        10,
+        115
+      );
+
     }
 
   }
 
+
   // Modtag svar fra CyberPi
   modtagSvar();
+
 
   // =====================================
   // VIS LOG
@@ -211,15 +280,27 @@ void draw() {
   fill(255);
 
   for (int i = 0; i < log.size(); i++) {
-    text(log.get(i), 10, 175 + i * 20);
+
+    text(
+      log.get(i),
+      10,
+      175 + i * 20
+    );
+
   }
+
 }
+
 
 // =====================================
 // BEREGN GENNEMSNITSFARVE
 // =====================================
 
-color gennemsnitsFarve(int x0, int y0, int str) {
+color gennemsnitsFarve(
+  int x0,
+  int y0,
+  int str
+) {
 
   cam.loadPixels();
 
@@ -233,8 +314,12 @@ color gennemsnitsFarve(int x0, int y0, int str) {
 
     for (int x = x0; x < x0 + str; x++) {
 
-      if (x < 0 || y < 0 ||
-          x >= cam.width || y >= cam.height) {
+      if (
+        x < 0 ||
+        y < 0 ||
+        x >= cam.width ||
+        y >= cam.height
+      ) {
         continue;
       }
 
@@ -245,40 +330,74 @@ color gennemsnitsFarve(int x0, int y0, int str) {
       sumB += blue(c);
 
       antal++;
+
     }
+
   }
 
-  if (antal == 0) return color(0);
+  if (antal == 0) {
+    return color(0);
+  }
 
   return color(
     sumR / antal,
     sumG / antal,
     sumB / antal
   );
+
 }
+
 
 // =====================================
 // KLASSIFICER FARVE
 // =====================================
 
-String klassificer(float h, float s, float b) {
+String klassificer(
+  float h,
+  float s,
+  float b
+) {
 
-  if (s < MIN_MAETNING || b < MIN_LYSSTYRKE) {
+  if (
+    s < MIN_MAETNING ||
+    b < MIN_LYSSTYRKE
+  ) {
+
     return "UKENDT";
+
   }
 
-  if (h < ROED_UNDER || h > ROED_OVER) {
+  if (
+    h < ROED_UNDER ||
+    h > ROED_OVER
+  ) {
+
     return "ROED";
+
   }
-  else if (h >= GROEN_MIN && h <= GROEN_MAX) {
+
+  else if (
+    h >= GROEN_MIN &&
+    h <= GROEN_MAX
+  ) {
+
     return "GROEN";
+
   }
-  else if (h >= BLAA_MIN && h <= BLAA_MAX) {
+
+  else if (
+    h >= BLAA_MIN &&
+    h <= BLAA_MAX
+  ) {
+
     return "BLAA";
+
   }
 
   return "UKENDT";
+
 }
+
 
 // =====================================
 // SEND UDP-BESKED
@@ -288,8 +407,10 @@ void send(String besked) {
 
   if (udp == null) return;
 
-  // Undgå at sende flere beskeder
-  if (!klarTilAtSende || !afventetSvar.equals("")) {
+  if (
+    !klarTilAtSende ||
+    !afventetSvar.equals("")
+  ) {
     return;
   }
 
@@ -301,28 +422,33 @@ void send(String besked) {
       data,
       data.length,
       InetAddress.getByName(CYBERPI_IP),
-      UDP_PORT
+      CYBERPI_PORT
     );
 
     udp.send(pakke);
 
     sendt++;
 
-    // Lås afsendelse indtil korrekt svar
     klarTilAtSende = false;
+
     afventetSvar = besked;
 
-    tilfoejLog(millis() + " ms SENDT: " + besked);
-    tilfoejLog("Venter på OK:" + besked);
+    tilfoejLog("SENDT: " + besked);
+
+    tilfoejLog("Venter paa OK:" + besked);
 
   }
+
   catch (Exception e) {
 
     tilfoejLog("FEJL ved UDP-afsendelse.");
 
     e.printStackTrace();
+
   }
+
 }
+
 
 // =====================================
 // MODTAG SVAR FRA CYBERPI
@@ -354,7 +480,8 @@ void modtagSvar() {
 
       modtaget++;
 
-      tilfoejLog(millis() + " ms MODTAGET: " + svar);
+      tilfoejLog("MODTAGET: " + svar);
+
 
       // =================================
       // MODTAG KLAR
@@ -362,34 +489,42 @@ void modtagSvar() {
 
       if (svar.equals("KLAR")) {
 
-        // KLAR accepteres kun, hvis vi
-        // ikke allerede venter på et OK-svar
-
         if (afventetSvar.equals("")) {
 
           klarTilAtSende = true;
 
-          tilfoejLog("KLAR MODTAGET - klar til næste farve");
+          tilfoejLog(
+            "KLAR MODTAGET - klar til farve"
+          );
 
         }
+
         else {
 
-          tilfoejLog("KLAR IGNORERET - venter på OK");
+          tilfoejLog(
+            "KLAR IGNORERET - venter paa OK"
+          );
 
         }
+
       }
 
+
       // =================================
-      // KONTROLLER KORREKT OK-SVAR
+      // KONTROLLER OK-SVAR
       // =================================
 
-      else if (svar.equals("OK:R") ||
-               svar.equals("OK:G") ||
-               svar.equals("OK:B")) {
+      else if (
+        svar.equals("OK:R") ||
+        svar.equals("OK:G") ||
+        svar.equals("OK:B")
+      ) {
 
         String bekraeftetFarve = svar.substring(3);
 
-        if (bekraeftetFarve.equals(afventetSvar)) {
+        if (
+          bekraeftetFarve.equals(afventetSvar)
+        ) {
 
           tilfoejLog("KORREKT SVAR MODTAGET!");
 
@@ -397,25 +532,40 @@ void modtagSvar() {
 
           klarTilAtSende = false;
 
-          tilfoejLog("Venter på nyt KLAR");
+          tilfoejLog("Venter paa nyt KLAR");
 
         }
+
         else {
 
-          tilfoejLog("FORKERT OK-SVAR - IGNORERET");
+          tilfoejLog(
+            "FORKERT OK-SVAR - IGNORERET"
+          );
 
         }
+
       }
 
     }
+
     catch (SocketTimeoutException e) {
+
       return;
+
     }
+
     catch (Exception e) {
+
+      println("UDP-modtagefejl: " + e.getMessage());
+
       return;
+
     }
+
   }
+
 }
+
 
 // =====================================
 // LOG
@@ -430,7 +580,9 @@ void tilfoejLog(String tekst) {
   if (log.size() > 14) {
     log.remove(0);
   }
+
 }
+
 
 // =====================================
 // MUSSEKLIK: KALIBRERING
@@ -442,9 +594,14 @@ void mousePressed() {
 
   cam.loadPixels();
 
-  if (mouseX < cam.width && mouseY < cam.height) {
+  if (
+    mouseX < cam.width &&
+    mouseY < cam.height
+  ) {
 
-    color c = cam.pixels[mouseY * cam.width + mouseX];
+    color c = cam.pixels[
+      mouseY * cam.width + mouseX
+    ];
 
     colorMode(HSB, 255);
 
@@ -455,10 +612,12 @@ void mousePressed() {
       " G=" + int(green(c)) +
       " B=" + int(blue(c)) +
       " Nuance=" + int(hue(c)) +
-      " Mætning=" + int(saturation(c)) +
+      " Maetning=" + int(saturation(c)) +
       " Lysstyrke=" + int(brightness(c))
     );
 
     colorMode(RGB, 255);
+
   }
+
 }
