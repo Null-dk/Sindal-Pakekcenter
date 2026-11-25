@@ -25,7 +25,7 @@ PC_PORT = 5006
 # -----------------------------
 
 FART = 30
-FORSTAERKNING = 0.3
+FORSTAERKNING = 0.1
 DREJE_FART = 40
 VINKEL = 45
 
@@ -278,7 +278,7 @@ def on_start():
 def start_bil():
     global tilstand
 
-    if tilstand == START || tilstand == FAERDIG:
+    if tilstand == START:
         nulstil_taellere()
         tilstand = KOER_TIL_KAMERA
         cyberpi.console.println("Starter bilen")
