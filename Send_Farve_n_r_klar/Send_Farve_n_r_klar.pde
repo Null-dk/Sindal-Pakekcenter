@@ -8,18 +8,18 @@ import java.net.*;
 
 Capture cam;
 
-int KAMERA_NR = 0;
+int KAMERA_NR = 1;
 int MAALE_STR = 40;
 
 // Farvegraenser
-float ROED_UNDER = 15;
-float ROED_OVER = 240;
+float ROED_UNDER = 28;
+float ROED_OVER = 198;
 
-float GROEN_MIN = 60;
-float GROEN_MAX = 115;
+float GROEN_MIN = 28;
+float GROEN_MAX = 103;
 
-float BLAA_MIN = 135;
-float BLAA_MAX = 190;
+float BLAA_MIN = 103;
+float BLAA_MAX = 198;
 
 float MIN_MAETNING = 80;
 float MIN_LYSSTYRKE = 50;
@@ -173,6 +173,14 @@ void draw() {
 
     else if (aktuelFarve.equals("BLAA")) {
       send("B");
+    }
+    else if (aktuelFarve.equals("UKENDT")) {
+      pushStyle();
+      textAlign(CENTER, CENTER);
+      fill(255, 0, 0);
+      textSize(50);
+      text("FEJL: UKENDT FARVE!", width/2, height/2);
+      popStyle();
     }
 
   }
