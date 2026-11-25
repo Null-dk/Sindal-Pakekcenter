@@ -11,8 +11,8 @@ import time
 # NETVAERK
 # -----------------------------
 
-NETVAERK = "JERES_WIFI_NAVN"
-ADGANGSKODE = "JERES_WIFI_KODE"
+NETVAERK = "Detvedjegikke"
+ADGANGSKODE = "RiMeLiGhEmMeLiG"
 
 UDP_PORT = 5005
 
@@ -278,7 +278,7 @@ def on_start():
 def start_bil():
     global tilstand
 
-    if tilstand == START:
+    if tilstand == START || tilstand == FAERDIG:
         nulstil_taellere()
         tilstand = KOER_TIL_KAMERA
         cyberpi.console.println("Starter bilen")
